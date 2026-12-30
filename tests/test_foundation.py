@@ -62,12 +62,16 @@ def test_missing_key_gives_clear_error(monkeypatch, tmp_path):
         llm.Gemini()
 
 
-def test_env_file_is_git_ignored():
+def test_private_files_are_git_ignored():
     if not (ROOT / ".git").exists():
         pytest.skip("not a git checkout")
-    run = lambda name: subprocess.run(["git", "check-ignore", "-q", name], cwd=ROOT).returncode
+    run = lambda name: subprocess.run(["git", "check-ignore", "-q", "--no-index", name], cwd=ROOT).returncode
     assert run(".env") == 0
     assert run(".env.example") == 1
+    for private in ("resume.pdf", "resume.docx", "tailored_resume.txt", "samples/my_resume.txt"):
+        assert run(private) == 0, private
+    for shared in ("requirements.txt", "samples/job_post.txt", "samples/sample_resume.pdf"):
+        assert run(shared) == 1, shared
 
 
 def test_app_has_no_code_that_can_send():

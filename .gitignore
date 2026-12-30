@@ -5,6 +5,12 @@
 .venv/
 __pycache__/
 .pytest_cache/
-# Keep real resumes out of git; only the made-up sample is tracked.
+# Keep real resumes, job posts and drafts out of git. Only the made-up samples are tracked.
 *.pdf
+*.doc
+*.docx
+*.txt
+!requirements.txt
 !samples/sample_resume.pdf
+!samples/job_post.txt
+!samples/suspicious_job_post.txt
