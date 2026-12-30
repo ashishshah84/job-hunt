@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.venv/
+__pycache__/
+.pytest_cache/
+# Keep real resumes out of git; only the made-up sample is tracked.
+*.pdf
+!samples/sample_resume.pdf

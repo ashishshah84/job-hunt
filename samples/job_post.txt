@@ -1,0 +1,23 @@
+Data Analyst
+Copperline Bikes (made-up company)
+Location: Remote or Leeds
+
+Copperline Bikes runs repair shops and an online parts store. We are looking for a
+Data Analyst to help our operations team understand sales, stock and customer support.
+
+What you will do
+- Build dashboards for shop managers
+- Write SQL queries and check data quality
+- Automate weekly reports
+
+Must have
+- Strong SQL
+- Python for data work
+- Experience with Tableau or a similar tool
+
+Nice to have
+- Kubernetes
+- dbt
+
+Pay: 38,000 - 45,000 GBP per year.
+To apply, use the careers page on our website. We hold two video interviews.
