@@ -1,6 +1,7 @@
 """Runs the real Gemini SDK against a small local server. No key or internet needed."""
 
 import json
+import runpy
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -23,6 +24,14 @@ def server(monkeypatch, tmp_path):
         def do_POST(self):
             body = self.rfile.read(int(self.headers["Content-Length"]))
             state["requests"].append((self.path, json.loads(body)))
+            data = json.dumps(state["reply"]).encode()
+            self.send_response(state["status"])
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
             data = json.dumps(state["reply"]).encode()
             self.send_response(state["status"])
             self.send_header("Content-Type", "application/json")
@@ -88,3 +97,22 @@ def test_no_connection_is_a_clear_error(server, monkeypatch):
     monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", "http://127.0.0.1:1")
     with pytest.raises(llm.LLMError, match="Could not reach"):
         llm.Gemini().ask("rules", "question", Answer)
+
+
+MODELS = {"models": [
+    {"name": "models/gemini-x-flash", "supportedGenerationMethods": ["generateContent"]},
+    {"name": "models/some-embedding", "supportedGenerationMethods": ["embedContent"]}]}
+
+
+def test_model_list_command_works(server, capsys):
+    """Runs the file the way `python -m jobhunt.llm` does."""
+    server["reply"] = MODELS
+    runpy.run_path(llm.__file__, run_name="__main__")
+    assert capsys.readouterr().out.split() == ["gemini-x-flash"]
+
+
+def test_model_list_error_is_clear(server):
+    server["status"] = 403
+    server["reply"] = {"error": {"code": 403, "message": "no", "status": "PERMISSION_DENIED"}}
+    with pytest.raises(llm.LLMError, match="403"):
+        llm.Gemini().models()

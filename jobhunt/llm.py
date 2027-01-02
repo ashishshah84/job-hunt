@@ -61,13 +61,12 @@ class Gemini:
             ),
         )
 
-    def _call(self, user: str, **config):
+    def _guard(self, work):
+        """Run a request and turn known failures into clear messages."""
         from google.genai import errors
 
         try:
-            return self._client.models.generate_content(
-                model=self.model, contents=user, config=self._types.GenerateContentConfig(**config)
-            )
+            return work()
         except errors.APIError as e:
             hint = {
                 400: "The request or the API key was not accepted.",
@@ -80,6 +79,18 @@ class Gemini:
             raise LLMError(f"{hint} (code {e.code})") from e
         except _network_errors() as e:
             raise LLMError("Could not reach Gemini. Check the connection and try again.") from e
+
+    def _call(self, user: str, **config):
+        return self._guard(lambda: self._client.models.generate_content(
+            model=self.model, contents=user, config=self._types.GenerateContentConfig(**config)
+        ))
+
+    def models(self) -> list[str]:
+        """Names of the models this key can use for text."""
+        return self._guard(lambda: [
+            m.name.removeprefix("models/") for m in self._client.models.list()
+            if "generateContent" in (m.supported_actions or [])
+        ])
 
     def ask(self, system: str, user: str, schema: type[T]) -> T:
         reply = self._call(
@@ -109,8 +120,8 @@ class Gemini:
 
 if __name__ == "__main__":  # python -m jobhunt.llm
     try:
-        for m in Gemini()._client.models.list():
-            if "generateContent" in (m.supported_actions or []):
-                print(m.name.removeprefix("models/"))
+        # Keep the client in a variable: the SDK closes it as soon as nothing refers to it.
+        gemini = Gemini()
+        print("\n".join(gemini.models()))
     except LLMError as e:
         raise SystemExit(str(e))
